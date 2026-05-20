@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-gray-950 text-white">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEURON • Edge Finder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    body { 
+      font-family: 'Inter', system-ui, -apple-system, sans-serif; 
+    }
+    .neon-glow {
+      box-shadow: 0 0 15px rgba(34, 211, 238, 0.5),
+                  0 0 30px rgba(168, 85, 247, 0.3);
+    }
+    .card {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      background: linear-gradient(145deg, #1a1a2e, #16213e);
+      border: 1px solid rgba(103, 232, 249, 0.2);
+    }
+    .card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 0 35px rgba(34, 211, 238, 0.6),
+                  0 0 60px rgba(168, 85, 247, 0.4);
+      border-color: rgba(103, 232, 249, 0.6);
+    }
+    .header-glow {
+      text-shadow: 0 0 20px rgb(103 232 249),
+                   0 0 40px rgb(168 85 247);
+    }
+    .scanline {
+      position: relative;
+    }
+    .scanline::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(103, 232, 249, 0.08) 50%,
+        transparent 100%
+      );
+      animation: scan 4s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes scan {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(400%); }
+    }
+  </style>
+</head>
+<body class="h-full bg-[#0a0a0f] text-white overflow-x-hidden">
+
+  <div id="app" class="min-h-full"></div>
+
+  <script>
+    const API_BASE = "https://demo-project-k3lt.onrender.com";
+
+    function navigate(page) {
+      window.location.hash = page;
+      render();
+    }
+
+    async function fetchJSON(url) {
+      const fullUrl = url.startsWith('http') ? url : API_BASE + url;
+      const res = await fetch(fullUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    async function render() {
+      const hash = window.location.hash.slice(1) || 'home';
+      const app = document.getElementById('app');
+
+      if (hash === 'home') {
+        app.innerHTML = `
+          <div class="min-h-screen flex items-center justify-center bg-[radial-gradient(at_center,#1a1a2e_0%,#0a0a0f_70%)]">
+            <div class="max-w-3xl mx-auto text-center px-6 scanline">
+              <h1 class="text-7xl font-bold mb-4 header-glow tracking-tighter">
+                NEURON<span class="text-cyan-400">.</span>
+              </h1>
+              <p class="text-2xl text-cyan-300 mb-16">Prediction Market Intelligence</p>
+              
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <button onclick="navigate('mispriced')" 
+                  class="card neon-glow p-10 rounded-3xl border border-cyan-500/30 flex flex-col items-center group">
+                  <i class="fa-solid fa-brain text-6xl mb-8 text-cyan-400 group-hover:scale-110 transition-transform"></i>
+                  <h2 class="text-3xl font-semibold mb-3">Mispriced Markets</h2>
+                  <p class="text-gray-400">AI-powered edge detection</p>
+                </button>
+
+                <button onclick="navigate('whale')" 
+                  class="card neon-glow p-10 rounded-3xl border border-purple-500/30 flex flex-col items-center group">
+                  <i class="fa-solid fa-whale text-6xl mb-8 text-purple-400 group-hover:scale-110 transition-transform"></i>
+                  <h2 class="text-3xl font-semibold mb-3">Whale Signals</h2>
+                  <p class="text-gray-400">Detect institutional flows</p>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      } 
+
+      else if (hash === 'mispriced') {
+        app.innerHTML = `
+          <div class="max-w-5xl mx-auto p-8">
+            <div class="flex items-center gap-4 mb-12">
+              <button onclick="navigate('home')" class="text-cyan-400 hover:text-white flex items-center gap-3 text-lg">
+                <i class="fa-solid fa-arrow-left"></i> BACK TO NEURON
+              </button>
+              <h1 class="text-4xl font-bold header-glow">MISPRICED MARKETS</h1>
+            </div>
+            
+            <div id="mispriced-content" class="space-y-8"></div>
+          </div>
+        `;
+
+        try {
+          const data = await fetchJSON('/mispriced');
+          const container = document.getElementById('mispriced-content');
+
+          const markets = data.question.map((q, i) => ({
+            question: q,
+            description: data.description[i] || '',
+            end_date: data.end_date[i] || 'N/A',
+            liquidity: data.liquidity[i] || 'N/A',
+            volume: data.volume[i] || 'N/A',
+            suggestion: data.suggestion[i] || 'Edge Detected',
+          }));
+
+          container.innerHTML = markets.map(item => `
+            <div class="card neon-glow rounded-3xl p-8">
+              <div class="flex justify-between items-start mb-6">
+                <h3 class="text-2xl font-semibold leading-tight pr-8">${item.question}</h3>
+                <span class="inline-block px-6 py-2.5 bg-emerald-500/10 text-emerald-400 text-sm font-medium rounded-2xl border border-emerald-500/30">
+                  ${item.suggestion}
+                </span>
+              </div>
+              <p class="text-gray-400 mb-8 line-clamp-3">${item.description}</p>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-sm">
+                <div><div class="text-cyan-400/70">END DATE</div><div class="font-medium">${item.end_date}</div></div>
+                <div><div class="text-cyan-400/70">LIQUIDITY</div><div class="font-medium">$${Number(item.liquidity).toLocaleString()}</div></div>
+                <div><div class="text-cyan-400/70">VOLUME</div><div class="font-medium">$${Number(item.volume).toLocaleString()}</div></div>
+                <div><div class="text-cyan-400/70">SIGNAL</div><div class="font-semibold text-emerald-400">${item.suggestion}</div></div>
+              </div>
+            </div>
+          `).join('');
+        } catch (err) {
+          document.getElementById('mispriced-content').innerHTML = `
+            <div class="text-red-400 text-center py-20">Failed to load: ${err.message}</div>`;
+        }
+      } 
+
+      else if (hash.startsWith('whale')) {
+        const hashPart = window.location.hash.slice(1);
+        const link = hashPart.substring(hashPart.indexOf('/') + 1);
+
+        if (!link || link === 'whale') {
+          app.innerHTML = `
+            <div class="max-w-lg mx-auto p-8 pt-24">
+              <button onclick="navigate('home')" class="text-cyan-400 hover:text-white flex items-center gap-2 mb-10">
+                <i class="fa-solid fa-arrow-left"></i> BACK
+              </button>
+              <h1 class="text-4xl font-bold header-glow mb-8">WHALE SIGNAL ANALYZER</h1>
+              
+              <div class="card neon-glow p-10 rounded-3xl">
+                <label class="block text-cyan-400 text-sm mb-3">POLYMARKET MARKET URL</label>
+                <div class="flex gap-3">
+                  <input id="polylink" type="text" placeholder="https://polymarket.com/..." 
+                    class="flex-1 bg-black/60 border border-cyan-500/30 rounded-2xl px-6 py-5 focus:outline-none focus:border-cyan-400">
+                  <button onclick="analyzeWhale()" 
+                    class="px-10 bg-gradient-to-r from-cyan-500 to-purple-600 hover:brightness-110 font-semibold rounded-2xl">
+                    ANALYZE
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          app.innerHTML = `
+            <div class="max-w-3xl mx-auto p-8">
+              <button onclick="navigate('whale')" class="text-cyan-400 hover:text-white flex items-center gap-2 mb-10">
+                <i class="fa-solid fa-arrow-left"></i> NEW ANALYSIS
+              </button>
+              
+              <div id="whale-result" class="space-y-8"></div>
+            </div>
+          `;
+
+          try {
+            const data = await fetchJSON(`/whale_signal/${link}`);
+            const container = document.getElementById('whale-result');
+
+            let messages = Array.isArray(data) 
+              ? data.map(item => item.message).filter(Boolean)
+              : data.message ? [data.message] : [];
+
+            if (messages.length === 0) {
+              container.innerHTML = `<div class="card neon-glow p-12 text-center text-xl">No whale activity detected.</div>`;
+              return;
+            }
+
+            container.innerHTML = messages.map(msg => `
+              <div class="card neon-glow rounded-3xl p-10">
+                <div class="flex items-center gap-5 mb-8">
+                  <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500 to-cyan-400 flex items-center justify-center">
+                    <i class="fa-solid fa-whale text-3xl"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-3xl font-bold">WHALE SIGNAL DETECTED</h3>
+                    <p class="text-purple-400">Institutional Movement • High Confidence</p>
+                  </div>
+                </div>
+                <div class="text-lg leading-relaxed text-gray-100">
+                  ${msg}
+                </div>
+              </div>
+            `).join('');
+          } catch (err) {
+            document.getElementById('whale-result').innerHTML = `
+              <div class="card neon-glow p-12 text-center text-red-400">
+                <i class="fa-solid fa-circle-exclamation text-6xl mb-6"></i>
+                <p class="text-2xl">ANALYSIS FAILED</p>
+              </div>`;
+          }
+        }
+      }
+    }
+
+    function analyzeWhale() {
+      let input = document.getElementById('polylink').value.trim();
+      if (!input) return alert("Please enter a Polymarket link");
+      if (!input.startsWith('http')) input = 'https://' + input;
+      navigate(`whale/${encodeURIComponent(input)}`);
+    }
+
+    window.addEventListener('hashchange', render);
+    window.onload = render;
+  </script>
+</body>
+</html>
